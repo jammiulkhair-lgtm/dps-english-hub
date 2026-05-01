@@ -2,12 +2,25 @@
   "name": "DPS English Hub",
   "short_name": "English Hub",
   "description": "An installable faculty workspace for English planning, task analysis, evaluation, resources, and announcements.",
+  "id": "/dps-english-hub/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f4ec",
   "theme_color": "#0f4c5c",
   "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "icons/icon.svg",
       "sizes": "any",
