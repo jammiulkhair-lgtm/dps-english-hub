@@ -1,0 +1,9 @@
+{
+  "name": "dps-english-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A faculty workspace for English resources, lesson plans, task analysis, rubrics, and announcements.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

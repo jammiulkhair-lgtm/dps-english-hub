@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f4c5c" />
+    <meta name="description" content="DPS English Hub is an installable faculty workspace for English lesson plans, task analysis, rubrics, resources, and announcements." />
+    <title>DPS English Hub</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <span class="brand-mark">D</span>
+        <div>
+          <strong>DPS English Hub</strong>
+          <span>Faculty workspace</span>
+        </div>
+      </div>
+      <nav class="nav-list" id="navList"></nav>
+      <div class="sidebar-note">
+        <span>Academic Year</span>
+        <strong>2026-27</strong>
+      </div>
+    </aside>
+
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Delhi Public School · English Faculty</p>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="quick-actions">
+          <button class="icon-button" id="printBtn" title="Print current view" aria-label="Print current view">
+            <span aria-hidden="true">⎙</span>
+          </button>
+          <button class="secondary-button" id="installBtn" hidden>Install app</button>
+          <button class="primary-button" id="newAnnouncementBtn">New announcement</button>
+        </div>
+      </header>
+
+      <section id="dashboardView" class="view active-view">
+        <div class="hero-panel">
+          <div>
+            <p class="eyebrow">One place for planning, teaching, and assessment</p>
+            <h2>Build, reuse, and improve English resources from LKG to Class 12.</h2>
+            <p class="hero-copy">Start with a class, generate a structured lesson plan, break tasks into teachable steps, and keep evaluation criteria consistent across the department.</p>
+            <div class="hero-actions">
+              <button class="primary-button" type="button" data-jump="planner">Create lesson plan</button>
+              <button class="secondary-button" type="button" data-jump="classes">Open repository</button>
+            </div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="desk-scene">
+              <div class="paper-sheet">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="book-stack">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="ink-pot"></div>
+            </div>
+            <div class="annotation-card">Reading · Writing · Speaking · Literature</div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article>
+            <span>Classes covered</span>
+            <strong>14</strong>
+          </article>
+          <article>
+            <span>Planning templates</span>
+            <strong>5</strong>
+          </article>
+          <article>
+            <span>Evaluation strands</span>
+            <strong>8</strong>
+          </article>
+          <article>
+            <span>Faculty notices</span>
+            <strong id="noticeCount">0</strong>
+          </article>
+        </div>
+
+        <section class="workflow-strip" aria-label="Faculty workflow">
+          <article>
+            <span>01</span>
+            <strong>Plan</strong>
+            <p>Draft structured lesson plans by class, skill, and chapter.</p>
+          </article>
+          <article>
+            <span>02</span>
+            <strong>Support</strong>
+            <p>Convert difficult English skills into teachable action steps.</p>
+          </article>
+          <article>
+            <span>03</span>
+            <strong>Assess</strong>
+            <p>Use shared rubrics so evaluation stays clear and consistent.</p>
+          </article>
+          <article>
+            <span>04</span>
+            <strong>Share</strong>
+            <p>Keep announcements and reusable resources easy to find.</p>
+          </article>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Class map</p>
+                <h3>Choose a class band</h3>
+              </div>
+            </div>
+            <div class="band-grid" id="bandGrid"></div>
+          </section>
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Today</p>
+                <h3>Faculty announcements</h3>
+              </div>
+            </div>
+            <div class="announcement-list" id="announcementList"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="classesView" class="view">
+        <div class="tool-layout">
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Repository</p>
+                <h3>Class-wise English material</h3>
+              </div>
+              <select id="classSelect" aria-label="Select class"></select>
+            </div>
+            <div id="classOverview" class="class-overview"></div>
+          </section>
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Resource bank</p>
+                <h3>Suggested folders</h3>
+              </div>
+            </div>
+            <div class="resource-list" id="resourceList"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="plannerView" class="view">
+        <div class="tool-layout">
+          <form class="panel form-panel" id="lessonForm">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Builder</p>
+                <h3>Lesson plan</h3>
+              </div>
+            </div>
+            <label>Class
+              <select name="className"></select>
+            </label>
+            <label>Topic or chapter
+              <input name="topic" placeholder="Example: The Last Leaf / Adjectives / Picture reading" required />
+            </label>
+            <label>Period count
+              <input name="periods" type="number" min="1" max="12" value="2" />
+            </label>
+            <label>Learning focus
+              <select name="focus">
+                <option>Reading comprehension</option>
+                <option>Creative writing</option>
+                <option>Grammar application</option>
+                <option>Literature appreciation</option>
+                <option>Speaking and listening</option>
+              </select>
+            </label>
+            <button class="primary-button" type="submit">Generate lesson plan</button>
+          </form>
+          <section class="panel output-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Draft</p>
+                <h3>Ready-to-edit plan</h3>
+              </div>
+              <button class="ghost-button" data-copy="lessonOutput">Copy</button>
+            </div>
+            <pre id="lessonOutput"></pre>
+          </section>
+        </div>
+      </section>
+
+      <section id="taskView" class="view">
+        <div class="tool-layout">
+          <form class="panel form-panel" id="taskForm">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Support</p>
+                <h3>Task analysis</h3>
+              </div>
+            </div>
+            <label>Class
+              <select name="className"></select>
+            </label>
+            <label>Skill
+              <select name="skill">
+                <option>Reading a passage aloud</option>
+                <option>Writing a paragraph</option>
+                <option>Answering literature questions</option>
+                <option>Using punctuation</option>
+                <option>Delivering a short speech</option>
+              </select>
+            </label>
+            <label>Student support level
+              <select name="support">
+                <option>Regular classroom support</option>
+                <option>Remedial support</option>
+                <option>Enrichment support</option>
+              </select>
+            </label>
+            <button class="primary-button" type="submit">Create task steps</button>
+          </form>
+          <section class="panel output-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Breakdown</p>
+                <h3>Teacher action steps</h3>
+              </div>
+              <button class="ghost-button" data-copy="taskOutput">Copy</button>
+            </div>
+            <pre id="taskOutput"></pre>
+          </section>
+        </div>
+      </section>
+
+      <section id="rubricsView" class="view">
+        <div class="tool-layout">
+          <form class="panel form-panel" id="rubricForm">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Assessment</p>
+                <h3>Evaluation parameters</h3>
+              </div>
+            </div>
+            <label>Assessment type
+              <select name="type">
+                <option>Creative writing</option>
+                <option>Reading comprehension</option>
+                <option>Recitation</option>
+                <option>Speaking task</option>
+                <option>Literature answer</option>
+                <option>Notebook work</option>
+              </select>
+            </label>
+            <label>Total marks
+              <input name="marks" type="number" min="5" max="100" value="20" />
+            </label>
+            <button class="primary-button" type="submit">Generate rubric</button>
+          </form>
+          <section class="panel output-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Rubric</p>
+                <h3>Balanced marking guide</h3>
+              </div>
+              <button class="ghost-button" data-copy="rubricOutput">Copy</button>
+            </div>
+            <pre id="rubricOutput"></pre>
+          </section>
+        </div>
+      </section>
+
+      <section id="announcementsView" class="view">
+        <div class="tool-layout">
+          <form class="panel form-panel" id="announcementForm">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Faculty board</p>
+                <h3>Add announcement</h3>
+              </div>
+            </div>
+            <label>Title
+              <input name="title" placeholder="Example: Class 8 worksheet review" required />
+            </label>
+            <label>Audience
+              <select name="audience">
+                <option>All English faculty</option>
+                <option>Primary teachers</option>
+                <option>Middle school teachers</option>
+                <option>Senior school teachers</option>
+              </select>
+            </label>
+            <label>Message
+              <textarea name="message" rows="5" placeholder="Write the announcement here..." required></textarea>
+            </label>
+            <button class="primary-button" type="submit">Publish announcement</button>
+          </form>
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Notice board</p>
+                <h3>Published announcements</h3>
+              </div>
+            </div>
+            <div class="announcement-list large" id="announcementBoard"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
