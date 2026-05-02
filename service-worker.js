@@ -1,9 +1,10 @@
-const CACHE_NAME = "dps-english-hub-v3";
+const CACHE_NAME = "dps-english-hub-v5";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./config.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",

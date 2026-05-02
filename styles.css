@@ -179,7 +179,8 @@ h3 {
 }
 
 .quick-actions,
-.hero-actions {
+.hero-actions,
+.button-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -540,6 +541,36 @@ h3 {
   margin-top: 12px;
 }
 
+.resource-item a {
+  color: var(--brand);
+  font-weight: 820;
+}
+
+.resource-item small,
+.muted-copy {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.setup-box {
+  margin-top: 18px;
+  border: 1px solid #eadcb8;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fff8e7;
+}
+
+.setup-box strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.setup-box p {
+  margin-bottom: 0;
+  color: #5c4a20;
+  line-height: 1.5;
+}
+
 .large .announcement-item {
   background: #ffffff;
 }
@@ -657,12 +688,14 @@ pre {
   }
 
   .quick-actions,
-  .hero-actions {
+  .hero-actions,
+  .button-row {
     width: 100%;
   }
 
   .primary-button,
-  .secondary-button {
+  .secondary-button,
+  .ghost-button {
     flex: 1 1 auto;
   }
 

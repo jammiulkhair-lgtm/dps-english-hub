@@ -12,6 +12,12 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div id="startupFallback" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f7f4ec;color:#162326;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+      <div style="max-width:520px;padding:28px;border:1px solid #d9ded8;border-radius:8px;background:#fffdf8;box-shadow:0 18px 55px rgba(31,45,44,.14);">
+        <strong style="display:block;font-size:28px;margin-bottom:8px;">DPS English Hub</strong>
+        <span>Opening the English Faculty workspace...</span>
+      </div>
+    </div>
     <aside class="sidebar" aria-label="Main navigation">
       <div class="brand">
         <span class="brand-mark">D</span>
@@ -22,6 +28,8 @@
       </div>
       <nav class="nav-list" id="navList"></nav>
       <div class="sidebar-note">
+        <span id="connectionStatus">Local mode</span>
+        <strong id="teacherName">Not signed in</strong>
         <span>Academic Year</span>
         <strong>2026-27</strong>
       </div>
@@ -38,9 +46,46 @@
             <span aria-hidden="true">⎙</span>
           </button>
           <button class="secondary-button" id="installBtn" hidden>Install app</button>
+          <button class="secondary-button" id="signOutBtn" hidden>Sign out</button>
           <button class="primary-button" id="newAnnouncementBtn">New announcement</button>
         </div>
       </header>
+
+      <section id="loginView" class="view">
+        <div class="tool-layout">
+          <form class="panel form-panel" id="authForm">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Teacher access</p>
+                <h3>Sign in to shared faculty space</h3>
+              </div>
+            </div>
+            <label>Email
+              <input name="email" type="email" placeholder="teacher@school.edu" required />
+            </label>
+            <label>Password
+              <input name="password" type="password" minlength="6" placeholder="Minimum 6 characters" required />
+            </label>
+            <div class="button-row">
+              <button class="primary-button" type="submit" data-auth-action="signin">Sign in</button>
+              <button class="secondary-button" type="button" id="createAccountBtn">Create teacher account</button>
+            </div>
+          </form>
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Database status</p>
+                <h3 id="dbStatusTitle">Checking connection</h3>
+              </div>
+            </div>
+            <p class="muted-copy" id="dbStatusText">The app is checking whether Supabase is configured.</p>
+            <div class="setup-box">
+              <strong>What the upgrade adds</strong>
+              <p>Teacher login, shared announcements, shared resource library, and live updates across installed apps.</p>
+            </div>
+          </section>
+        </div>
+      </section>
 
       <section id="dashboardView" class="view active-view">
         <div class="hero-panel">
@@ -155,6 +200,52 @@
               </div>
             </div>
             <div class="resource-list" id="resourceList"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="libraryView" class="view">
+        <div class="tool-layout">
+          <form class="panel form-panel" id="resourceForm">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Shared content</p>
+                <h3>Add faculty resource</h3>
+              </div>
+            </div>
+            <label>Title
+              <input name="title" placeholder="Example: Class 9 poetry worksheet" required />
+            </label>
+            <label>Class
+              <select name="className"></select>
+            </label>
+            <label>Type
+              <select name="resourceType">
+                <option>Worksheet</option>
+                <option>Lesson plan</option>
+                <option>Reading passage</option>
+                <option>Grammar drill</option>
+                <option>Question bank</option>
+                <option>Rubric</option>
+                <option>Announcement support</option>
+              </select>
+            </label>
+            <label>Description
+              <textarea name="description" rows="4" placeholder="Briefly describe the resource..." required></textarea>
+            </label>
+            <label>Optional link
+              <input name="linkUrl" type="url" placeholder="https://..." />
+            </label>
+            <button class="primary-button" type="submit">Share resource</button>
+          </form>
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Faculty library</p>
+                <h3>Shared resources</h3>
+              </div>
+            </div>
+            <div class="resource-list" id="sharedResourceList"></div>
           </section>
         </div>
       </section>
@@ -321,6 +412,16 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
     <script src="app.js"></script>
+    <script>
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          var fallback = document.getElementById("startupFallback");
+          if (fallback) fallback.remove();
+        }, 350);
+      });
+    </script>
   </body>
 </html>

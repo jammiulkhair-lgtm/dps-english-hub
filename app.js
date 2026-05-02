@@ -3,33 +3,19 @@ const classes = ["LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4", "Clas
 const navItems = [
   ["dashboard", "Dashboard"],
   ["classes", "Class repository"],
+  ["library", "Shared library"],
   ["planner", "Lesson plan"],
   ["task", "Task analysis"],
   ["rubrics", "Evaluation"],
-  ["announcements", "Announcements"]
+  ["announcements", "Announcements"],
+  ["login", "Teacher login"]
 ];
 
 const classBands = [
-  {
-    key: "LKG-UKG",
-    title: "Foundational",
-    detail: "Phonics, listening, picture reading, vocabulary, rhymes, storytelling, fine-motor writing readiness."
-  },
-  {
-    key: "1-5",
-    title: "Primary",
-    detail: "Reading fluency, grammar basics, sentence building, comprehension, recitation, guided writing."
-  },
-  {
-    key: "6-8",
-    title: "Middle",
-    detail: "Literature response, paragraphing, grammar application, speaking tasks, vocabulary in context."
-  },
-  {
-    key: "9-12",
-    title: "Senior",
-    detail: "CBSE-aligned reading, writing formats, literary analysis, inference, evaluation, and board practice."
-  }
+  { key: "LKG-UKG", title: "Foundational", detail: "Phonics, listening, picture reading, vocabulary, rhymes, storytelling, fine-motor writing readiness." },
+  { key: "1-5", title: "Primary", detail: "Reading fluency, grammar basics, sentence building, comprehension, recitation, guided writing." },
+  { key: "6-8", title: "Middle", detail: "Literature response, paragraphing, grammar application, speaking tasks, vocabulary in context." },
+  { key: "9-12", title: "Senior", detail: "CBSE-aligned reading, writing formats, literary analysis, inference, evaluation, and board practice." }
 ];
 
 const folders = [
@@ -53,17 +39,76 @@ const defaultAnnouncements = [
 ];
 
 const state = {
-  announcements: loadAnnouncements(),
-  installPrompt: null
+  announcements: loadLocal("dps-english-announcements", defaultAnnouncements),
+  resources: loadLocal("dps-english-resources", []),
+  installPrompt: null,
+  supabase: null,
+  user: null,
+  dbReady: false,
+  channels: []
 };
 
-function loadAnnouncements() {
-  const stored = localStorage.getItem("dps-english-announcements");
-  return stored ? JSON.parse(stored) : defaultAnnouncements;
+window.addEventListener("error", (event) => {
+  const fallback = document.querySelector("#startupFallback");
+  if (fallback) {
+    fallback.innerHTML = "<div style='max-width:560px;padding:28px;border:1px solid #d9ded8;border-radius:8px;background:#fffdf8;box-shadow:0 18px 55px rgba(31,45,44,.14);'><strong style='display:block;font-size:28px;margin-bottom:8px;'>DPS English Hub</strong><span>The app opened, but one feature needs refresh. Press Command+R once.</span></div>";
+  }
+  console.error(event.error || event.message);
+});
+
+function loadLocal(key, fallback) {
+  const stored = localStorage.getItem(key);
+  return stored ? JSON.parse(stored) : fallback;
 }
 
-function saveAnnouncements() {
-  localStorage.setItem("dps-english-announcements", JSON.stringify(state.announcements));
+function saveLocal(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function getConfig() {
+  return window.DPS_ENGLISH_HUB_CONFIG || {};
+}
+
+function setupDatabase() {
+  const config = getConfig();
+  const hasKeys = Boolean(config.supabaseUrl && config.supabaseAnonKey);
+
+  if (hasKeys && window.supabase) {
+    state.supabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    state.dbReady = true;
+    updateDbStatus("Online database connected", "Teachers can sign in. Announcements and shared resources will sync across devices.");
+    state.supabase.auth.getSession().then(({ data }) => {
+      state.user = data.session?.user || null;
+      refreshAuthUi();
+      if (state.user) loadSharedData();
+    });
+    state.supabase.auth.onAuthStateChange((_event, session) => {
+      state.user = session?.user || null;
+      refreshAuthUi();
+      if (state.user) {
+        loadSharedData();
+      } else {
+        removeRealtimeChannels();
+      }
+    });
+  } else {
+    state.dbReady = false;
+    updateDbStatus("Database not connected yet", "Create a Supabase project, run supabase-schema.sql, then paste the project URL and public publishable or anon key into config.js.");
+    refreshAuthUi();
+  }
+}
+
+function updateDbStatus(title, text) {
+  document.querySelector("#dbStatusTitle").textContent = title;
+  document.querySelector("#dbStatusText").textContent = text;
+  document.querySelector("#connectionStatus").textContent = state.dbReady ? "Online database" : "Local mode";
+}
+
+function refreshAuthUi() {
+  const signedIn = Boolean(state.user);
+  document.querySelector("#teacherName").textContent = signedIn ? state.user.email : "Not signed in";
+  document.querySelector("#signOutBtn").hidden = !signedIn;
+  document.querySelector("#connectionStatus").textContent = state.dbReady ? (signedIn ? "Signed in" : "Online database") : "Local mode";
 }
 
 function setupNavigation() {
@@ -132,19 +177,55 @@ function renderResources() {
   `).join("");
 }
 
+function renderSharedResources() {
+  const list = document.querySelector("#sharedResourceList");
+  if (!state.resources.length) {
+    list.innerHTML = `<article class="resource-item"><strong>No shared resources yet</strong><p>Add the first worksheet, lesson plan, link, or reading resource for the faculty.</p></article>`;
+    return;
+  }
+
+  list.innerHTML = state.resources.map((item) => `
+    <article class="resource-item">
+      <strong>${escapeHtml(item.title)}</strong>
+      <p>${escapeHtml(item.class_name || item.className)} · ${escapeHtml(item.resource_type || item.resourceType)}</p>
+      <p>${escapeHtml(item.description)}</p>
+      ${item.link_url || item.linkUrl ? `<p><a href="${escapeAttribute(item.link_url || item.linkUrl)}" target="_blank" rel="noreferrer">Open link</a></p>` : ""}
+      <p>${escapeHtml(item.author_email || "Local draft")} · ${formatDate(item.created_at || item.date)}</p>
+      ${canDelete(item) ? `<button class="ghost-button" data-delete-resource="${item.id}">Remove</button>` : ""}
+    </article>
+  `).join("");
+}
+
 function renderAnnouncements() {
   const markup = state.announcements.map((item, index) => `
     <article class="announcement-item">
-      <strong>${item.title}</strong>
-      <p>${item.message}</p>
-      <p>${item.audience} · ${item.date}</p>
-      ${index > 0 ? `<button class="ghost-button" data-delete-announcement="${index}">Remove</button>` : ""}
+      <strong>${escapeHtml(item.title)}</strong>
+      <p>${escapeHtml(item.message)}</p>
+      <p>${escapeHtml(item.audience)} · ${formatDate(item.created_at || item.date)}</p>
+      ${canDelete(item) || (!state.dbReady && index > 0) ? `<button class="ghost-button" data-delete-announcement="${item.id || index}">Remove</button>` : ""}
     </article>
   `).join("");
 
   document.querySelector("#announcementList").innerHTML = markup;
   document.querySelector("#announcementBoard").innerHTML = markup;
   document.querySelector("#noticeCount").textContent = state.announcements.length;
+}
+
+function canDelete(item) {
+  return state.user && item.author_id === state.user.id;
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+
+function escapeAttribute(value = "") {
+  return escapeHtml(value).replace(/`/g, "&#96;");
 }
 
 function getBand(className) {
@@ -282,17 +363,155 @@ function setupForms() {
     document.querySelector("#rubricOutput").textContent = rubric(Object.fromEntries(new FormData(event.currentTarget)));
   });
 
-  document.querySelector("#announcementForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
-    state.announcements.unshift({
+  document.querySelector("#announcementForm").addEventListener("submit", saveAnnouncement);
+  document.querySelector("#resourceForm").addEventListener("submit", saveResource);
+  document.querySelector("#authForm").addEventListener("submit", signInTeacher);
+}
+
+async function saveAnnouncement(event) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+
+  if (state.dbReady) {
+    if (!state.user) {
+      showToast("Please sign in before publishing shared announcements.");
+      showView("login");
+      return;
+    }
+    const { error } = await state.supabase.from("announcements").insert({
+      title: data.title,
+      audience: data.audience,
+      message: data.message,
+      author_id: state.user.id,
+      author_email: state.user.email
+    });
+    if (error) {
+      showToast(error.message);
+      return;
+    }
+    await loadSharedData();
+  } else {
+    state.announcements.unshift({ ...data, date: new Date().toISOString().slice(0, 10) });
+    saveLocal("dps-english-announcements", state.announcements);
+    renderAnnouncements();
+  }
+
+  event.currentTarget.reset();
+  showToast("Announcement published.");
+}
+
+async function saveResource(event) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+
+  if (state.dbReady) {
+    if (!state.user) {
+      showToast("Please sign in before sharing resources.");
+      showView("login");
+      return;
+    }
+    const { error } = await state.supabase.from("resources").insert({
+      title: data.title,
+      class_name: data.className,
+      resource_type: data.resourceType,
+      description: data.description,
+      link_url: data.linkUrl || null,
+      author_id: state.user.id,
+      author_email: state.user.email
+    });
+    if (error) {
+      showToast(error.message);
+      return;
+    }
+    await loadSharedData();
+  } else {
+    state.resources.unshift({
+      id: crypto.randomUUID(),
       ...data,
       date: new Date().toISOString().slice(0, 10)
     });
-    saveAnnouncements();
-    renderAnnouncements();
-    event.currentTarget.reset();
+    saveLocal("dps-english-resources", state.resources);
+    renderSharedResources();
+  }
+
+  event.currentTarget.reset();
+  showToast("Resource shared.");
+}
+
+async function signInTeacher(event) {
+  event.preventDefault();
+  if (!state.dbReady) {
+    showToast("Connect Supabase in config.js before teacher login can work.");
+    return;
+  }
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+  const { error } = await state.supabase.auth.signInWithPassword({
+    email: data.email,
+    password: data.password
   });
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+  showToast("Signed in.");
+  showView("dashboard");
+}
+
+async function createTeacherAccount() {
+  if (!state.dbReady) {
+    showToast("Connect Supabase in config.js before teacher accounts can be created.");
+    return;
+  }
+  const data = Object.fromEntries(new FormData(document.querySelector("#authForm")));
+  if (!data.email || !data.password) {
+    showToast("Enter an email and password first.");
+    return;
+  }
+  const { error } = await state.supabase.auth.signUp({
+    email: data.email,
+    password: data.password
+  });
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+  showToast("Account created. Check email confirmation if Supabase requires it.");
+}
+
+async function signOutTeacher() {
+  if (!state.dbReady) return;
+  await state.supabase.auth.signOut();
+  showToast("Signed out.");
+  showView("login");
+}
+
+async function loadSharedData() {
+  if (!state.dbReady || !state.user) return;
+
+  const [announcementResult, resourceResult] = await Promise.all([
+    state.supabase.from("announcements").select("*").order("created_at", { ascending: false }),
+    state.supabase.from("resources").select("*").order("created_at", { ascending: false })
+  ]);
+
+  if (!announcementResult.error) state.announcements = announcementResult.data;
+  if (!resourceResult.error) state.resources = resourceResult.data;
+
+  renderAnnouncements();
+  renderSharedResources();
+  if (!state.channels.length) setupRealtime();
+}
+
+function setupRealtime() {
+  removeRealtimeChannels();
+  state.channels = [
+    state.supabase.channel("announcements-live").on("postgres_changes", { event: "*", schema: "public", table: "announcements" }, loadSharedData).subscribe(),
+    state.supabase.channel("resources-live").on("postgres_changes", { event: "*", schema: "public", table: "resources" }, loadSharedData).subscribe()
+  ];
+}
+
+function removeRealtimeChannels() {
+  state.channels.forEach((channel) => state.supabase.removeChannel(channel));
+  state.channels = [];
 }
 
 function setupActions() {
@@ -300,12 +519,12 @@ function setupActions() {
   document.querySelector("#printBtn").addEventListener("click", () => window.print());
   document.querySelector("#newAnnouncementBtn").addEventListener("click", () => showView("announcements"));
   document.querySelector("#installBtn").addEventListener("click", installApp);
+  document.querySelector("#createAccountBtn").addEventListener("click", createTeacherAccount);
+  document.querySelector("#signOutBtn").addEventListener("click", signOutTeacher);
 
   document.body.addEventListener("click", async (event) => {
     const jumpButton = event.target.closest("[data-jump]");
-    if (jumpButton) {
-      showView(jumpButton.dataset.jump);
-    }
+    if (jumpButton) showView(jumpButton.dataset.jump);
 
     const copyButton = event.target.closest("[data-copy]");
     if (copyButton) {
@@ -316,14 +535,44 @@ function setupActions() {
       setTimeout(() => copyButton.textContent = "Copy", 1200);
     }
 
-    const deleteButton = event.target.closest("[data-delete-announcement]");
-    if (deleteButton) {
-      state.announcements.splice(Number(deleteButton.dataset.deleteAnnouncement), 1);
-      saveAnnouncements();
-      renderAnnouncements();
-      showToast("Announcement removed.");
-    }
+    const deleteAnnouncement = event.target.closest("[data-delete-announcement]");
+    if (deleteAnnouncement) await removeAnnouncement(deleteAnnouncement.dataset.deleteAnnouncement);
+
+    const deleteResource = event.target.closest("[data-delete-resource]");
+    if (deleteResource) await removeResource(deleteResource.dataset.deleteResource);
   });
+}
+
+async function removeAnnouncement(id) {
+  if (state.dbReady) {
+    const { error } = await state.supabase.from("announcements").delete().eq("id", id);
+    if (error) {
+      showToast(error.message);
+      return;
+    }
+    await loadSharedData();
+  } else {
+    state.announcements.splice(Number(id), 1);
+    saveLocal("dps-english-announcements", state.announcements);
+    renderAnnouncements();
+  }
+  showToast("Announcement removed.");
+}
+
+async function removeResource(id) {
+  if (state.dbReady) {
+    const { error } = await state.supabase.from("resources").delete().eq("id", id);
+    if (error) {
+      showToast(error.message);
+      return;
+    }
+    await loadSharedData();
+  } else {
+    state.resources = state.resources.filter((item) => item.id !== id);
+    saveLocal("dps-english-resources", state.resources);
+    renderSharedResources();
+  }
+  showToast("Resource removed.");
 }
 
 function setupInstallSupport() {
@@ -341,7 +590,7 @@ function setupInstallSupport() {
     showToast("DPS English Hub has been installed.");
   });
 
-  if ("serviceWorker" in navigator) {
+  if (location.protocol !== "file:" && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("./service-worker.js").catch(() => {
       showToast("Offline install support starts after hosting the app online.");
     });
@@ -365,7 +614,7 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("visible");
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove("visible"), 2400);
+  showToast.timer = setTimeout(() => toast.classList.remove("visible"), 2600);
 }
 
 function seedOutputs() {
@@ -392,7 +641,9 @@ renderDashboard();
 renderResources();
 renderClassOverview();
 renderAnnouncements();
+renderSharedResources();
 setupForms();
 setupActions();
 setupInstallSupport();
+setupDatabase();
 seedOutputs();
